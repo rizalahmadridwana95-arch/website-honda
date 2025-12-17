@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Rizal Ahmad | Sales Motor Honda</title>
+
+  <!-- FIREBASE -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #f4f4f4
+    }
+
+    header {
+      background: #c40000;
+      color: #fff;
+      padding: 15px;
+      text-align: center
+    }
+
+    h2 {
+      font-size: 16px;
+      margin: 10px 0
+    }
+
+    .container {
+      padding: 15px;
+      padding-bottom: 90px
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, .1)
+    }
+
+    input,
+    select,
+    button {
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px
+    }
+
+    button {
+      background: #c40000;
+      color: #fff;
+      border: none
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center
+    }
+
+    th {
+      background: #c40000;
+      color: #fff
+    }
+
+    .produk {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 15px
+    }
+
+    .produk img {
+      width: 100%;
+      border-radius: 10px
+    }
+
+    .wa {
+      background: #25D366;
+      color: #fff;
+      text-align: center;
+      padding: 10px;
+      border-radius: 20px;
+      text-decoration: none;
+      display: block
+    }
+
+    nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: #a30000;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0
+    }
+
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px
+    }
+
+    .adminBtn {
+      display: none;
+      margin-top: 8px
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Rizal Ahmad</h1>
+    <p>Sales Motor Honda • Majalengka</p>
+    <small>🟢 Online 24 Jam</small>
+  </header>
+
+  <div class="container">
+
+    <!-- SIMULASI KREDIT -->
+    <div class="card">
+      <h2>Simulasi Kredit</h2>
+      <input id="otr" value="19125000" placeholder="OTR">
+      <input id="dp" value="2000000" placeholder="DP">
+
+      <select id="leasing">
+        <option>FIF</option>
+        <option>SOF</option>
+        <option>ADIRA</option>
+        <option>MCF</option>
+        <option>MUF</option>
+      </select>
+
+      <button onclick="hitung()">Tampilkan Angsuran</button>
+
+      <table id="tabel" style="display:none">
+        <tr>
+          <th>Tenor</th>
+          <th>Angsuran / bulan</th>
+        </tr>
+      </table>
+    </div>
+
+    <!-- KATALOG -->
+    <h2>Katalog Motor</h2>
+    <div class="produk" id="produk"></div>
+
+  </div>
+
+  <nav>
+    <a href="#">Home</a>
+    <a href="#">Simulasi</a>
+    <a href="#">Katalog</a>
+    <a href="https://wa.me/6287777979592">WA</a>
+  </nav>
+
+  <!-- ================= ADMIN PANEL ================= -->
+  <div class="container" id="adminPanel" style="display:none">
+    <div class="card">
+      <h2>Admin Login</h2>
+      <input id="email" placeholder="Email admin">
+      <input id="password" type="password" placeholder="Password">
+      <button onclick="loginAdmin()">Login</button>
+      <p id="loginInfo" style="font-size:12px;color:red"></p>
+    </div>
+
+    <div class="card" id="crud" style="display:none">
+      <h2>Tambah / Edit Motor</h2>
+      <input id="namaMotor" placeholder="Nama Motor">
+      <input id="dpMotor" placeholder="DP mulai">
+      <input id="fotoMotor" placeholder="URL Foto">
+      <button onclick="simpanMotor()">Simpan Motor</button>
+    </div>
+  </div>
+
+  <script>
+    // ================= FIREBASE CONFIG =================
+    const firebaseConfig = {
+      apiKey: "ISI_API_KEY",
+      authDomain: "ISI_AUTH_DOMAIN",
+      projectId: "ISI_PROJECT_ID"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    let editId = null;
+    // ================= SIMULASI KREDIT =================
+    function hitung() {
+      const otr = 19125000;
+      const dp = 2000000;
+      const pokok = otr - dp;
+      const tenorList = [11, 17, 23, 29, 35];
+      const angsuran35 = 911000;
+      const rate = (angsuran35 * 35 - pokok) / pokok;
+      const tabel = document.getElementById('tabel');
+      tabel.innerHTML = '<tr><th>Tenor</th><th>Angsuran / bulan</th></tr>';
+      tenorList.forEach(t => {
+        const angsuran = Math.round((pokok + pokok * rate) / t);
+        tabel.innerHTML += `<tr><td>${t} bulan</td><td>Rp ${angsuran.toLocaleString('id-ID')}</td></tr>`;
+      });
+      tabel.style.display = 'table';
+    }
+    // ================= LOAD KATALOG =================
+    db.collection('motor').onSnapshot(snap => {
+      const box = document.getElementById('produk');
+      box.innerHTML = '';
+      snap.forEach(doc => {
+        const m = doc.data();
+        box.innerHTML += `
+      <div class="card">
+        <img src="${m.foto}">
+        <h3>${m.nama}</h3>
+        <p>DP mulai ${m.dp}</p>
+        <a class="wa" href="https://wa.me/6287777979592?text=Saya%20tertarik%20${m.nama}">Chat WhatsApp</a>
+        <div class="adminBtn">
+          <button onclick="editMotor('${doc.id}','${m.nama}','${m.dp}','${m.foto}')">Edit</button>
+          <button onclick="hapusMotor('${doc.id}')" style="background:#333">Hapus</button>
+        </div>
+      </div>`;
+      });
+    });
+    // ================= ADMIN LOGIN =================
+    function loginAdmin() {
+      auth.signInWithEmailAndPassword(email.value, password.value)
+        .then(() => {
+          document.getElementById('crud').style.display = 'block';
+          document.querySelectorAll('.adminBtn').forEach(b => b.style.display = 'block');
+          document.getElementById('loginInfo').innerText = 'Login berhasil';
+        })
+        .catch(e => loginInfo.innerText = e.message);
+    }
+    // ================= CRUD =================
+    function simpanMotor() {
+      const data = {
+        nama: namaMotor.value,
+        dp: dpMotor.value,
+        foto: fotoMotor.value
+      };
+      if (editId) {
+        db.collection('motor').doc(editId).update(data);
+        editId = null;
+      } else {
+        db.collection('motor').add(data);
+      }
+      namaMotor.value = '';
+      dpMotor.value = '';
+      fotoMotor.value = '';
+    }
+
+    function editMotor(id, nama, dp, foto) {
+      editId = id;
+      namaMotor.value = nama;
+      dpMotor.value = dp;
+      fotoMotor.value = foto;
+    }
+
+    function hapusMotor(id) {
+      confirm('Hapus motor ini?') && db.collection('motor').doc(id).delete();
+    }
+    // ================= AKSES ADMIN =================
+    if (location.hash === '#admin') {
+      document.getElementById('adminPanel').style.display = 'block';
+    }
+  </script>
+
+</body>
+
+</html>
